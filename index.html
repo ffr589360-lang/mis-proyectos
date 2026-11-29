@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis Proyectos</title>
+<meta name="theme-color" content="#0f0d16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Proyectos">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0d16; --bg2:#17141f; --card:#1d1928; --card2:#262133; --line:#2f2940;
+  --txt:#f3f0fa; --mut:#9d94b3; --acc:#b388ff; --acc2:#ffd54a;
+  --ok:#4ade80; --wip:#fbbf24; --plan:#60a5fa; --done:#a78bfa; --idea:#f472b6; --off:#6b7280;
+  --r:18px; --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:15px}
+body{min-height:100vh;padding-bottom:calc(90px + var(--safe-b))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1,h2,h3{font-family:"Bricolage Grotesque",Inter,sans-serif;margin:0}
+
+/* Header */
+header{position:sticky;top:0;z-index:10;background:linear-gradient(var(--bg) 75%,transparent);padding:calc(18px + var(--safe-t)) 18px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.top h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-size:19px;border:1px solid var(--line)}
+.search{margin-top:14px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.search input{flex:1;background:none;border:0;outline:0;padding:12px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-weight:600;font-size:13px}
+.chip.on{background:var(--acc);color:#140c24;border-color:var(--acc)}
+
+/* Sections */
+main{padding:0 18px}
+.sec{margin-top:18px}
+.sec h2{font-size:14px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut);font-weight:700;margin:0 2px 10px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:10px;min-height:150px;overflow:hidden;transition:transform .12s}
+.card:active{transform:scale(.97)}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:70px;background:linear-gradient(135deg,var(--c),transparent);opacity:.22}
+.ico{position:relative;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--c);box-shadow:0 6px 18px -6px var(--c)}
+.card h3{position:relative;font-size:16px;font-weight:700;line-height:1.15}
+.card p{position:relative;margin:0;color:var(--mut);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--s)}
+.links{display:flex;gap:4px;font-size:13px}
+.fav{position:absolute;top:12px;right:12px;font-size:15px}
+.empty{color:var(--mut);text-align:center;padding:40px 10px}
+
+/* FAB */
+.fab{position:fixed;right:18px;bottom:calc(20px + var(--safe-b));z-index:20;height:56px;padding:0 22px;border-radius:18px;background:var(--acc);color:#140c24;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px -8px var(--acc)}
+
+/* Sheet */
+.ov{position:fixed;inset:0;background:rgba(5,3,10,.65);backdrop-filter:blur(4px);z-index:30;display:none}
+.ov.show{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg2);border-radius:26px 26px 0 0;border-top:1px solid var(--line);max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);padding:10px 20px calc(24px + var(--safe-b))}
+.sheet.show{transform:none}
+@media(min-width:700px){.sheet{left:50%;width:560px;margin-left:-280px}}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.dhead{display:flex;gap:14px;align-items:center}
+.dhead .ico{width:64px;height:64px;font-size:34px;border-radius:20px}
+.dhead h2{font-size:24px;font-weight:800;line-height:1.1}
+.desc{color:#d6d0e4;line-height:1.5;margin:16px 0}
+.note{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:12px;color:var(--mut);font-size:13.5px;margin-bottom:14px;white-space:pre-wrap}
+.lbtn{text-align:left;display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;text-decoration:none;color:var(--txt)}
+.lbtn b{display:block;font-weight:600}
+.lbtn small{display:block;color:var(--mut);font-size:12px;word-break:break-all;margin-top:2px}
+.lbtn .li{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--card2);flex:none}
+.lbtn.main{background:var(--c);border-color:transparent;color:#120a1e}
+.lbtn.main small{color:rgba(18,10,30,.7)}
+.lbtn.main .li{background:rgba(255,255,255,.35)}
+.lbtn.nolink{opacity:.65;border-style:dashed}
+.row{display:flex;gap:10px;margin-top:6px}
+.btn{flex:1;padding:13px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.btn.pri{background:var(--acc);color:#140c24;border-color:var(--acc)}
+.btn.dan{color:#fca5a5}
+
+/* Form */
+label{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin:14px 0 6px}
+.f{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;outline:0}
+.f:focus{border-color:var(--acc)}
+textarea.f{min-height:80px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.emojis,.colors{display:flex;flex-wrap:wrap;gap:6px}
+.emojis button{width:40px;height:40px;border-radius:12px;background:var(--card);font-size:20px;border:1px solid var(--line)}
+.colors button{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
+.sel{outline:2px solid var(--acc);outline-offset:2px}
+.lrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.lrow .two{margin-bottom:8px}
+.lrow .f{background:var(--bg2);padding:10px}
+.x{color:#fca5a5;font-size:13px;font-weight:600;padding:4px 0}
+.menu .lbtn{cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--txt);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:.2s;z-index:60;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.guide ol{padding-left:20px;line-height:1.6;color:#d6d0e4}
+.guide h3{margin-top:16px;font-size:16px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div>
+      <h1>Mis <span>Proyectos</span></h1>
+      <div class="sub" id="count"></div>
+    </div>
+    <button class="iconbtn" id="menuBtn" aria-label="Menú">⚙️</button>
+  </div>
+  <div class="search">🔎<input id="q" placeholder="Buscar proyecto…" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main id="list"></main>
+
+<button class="fab" id="addBtn">＋ Nuevo</button>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Datos iniciales ---------- */
+const CATS = {
+  app:   {n:"Apps y webs", e:"📱"},
+  hard:  {n:"Hardware y bricolaje", e:"🔧"},
+  idea:  {n:"Posibles", e:"💡"}
+};
+const ESTADOS = {
+  ok:   {n:"Funcionando", c:"var(--ok)"},
+  wip:  {n:"En curso", c:"var(--wip)"},
+  plan: {n:"Planeado", c:"var(--plan)"},
+  done: {n:"Completado", c:"var(--done)"},
+  idea: {n:"Idea", c:"var(--idea)"},
+  off:  {n:"Descartado", c:"var(--off)"}
+};
+const TIPOS = {
+  web:  {n:"Abrir web", e:"🌐"},
+  apk:  {n:"Descargar APK", e:"🤖"},
+  ios:  {n:"Instalar en iPhone", e:"🍎"},
+  zip:  {n:"Descargar archivos", e:"📦"},
+  repo: {n:"Repositorio GitHub", e:"🐙"},
+  local:{n:"Red local", e:"📶"},
+  doc:  {n:"Documento / guía", e:"📄"},
+  otro: {n:"Enlace", e:"🔗"}
+};
+const EMOJIS = ["🍻","🎵","✈️","💸","🕹️","👻","🎲","⛏️","❤️","🏠","🔊","🔋","☕","🧲","🌱","🎧","🏓","💡","🛏️","⚡","📚","🎁","🤖","🛠️","🚗","🗺️","📷","🎉"];
+const COLORES = ["#b388ff","#ffd54a","#4ade80","#60a5fa","#f472b6","#fb923c","#22d3ee","#f87171","#a3e635","#e879f9","#94a3b8","#fde68a"];
+
+const DEFAULTS = [
+  {id:"resacon", nombre:"El Resacón", emoji:"🍻", color:"#b388ff", cat:"app", estado:"wip", fav:true,
+   desc:"App de la peña: pagos al bote, eventos, encargados, tickets, invitados y avisos al móvil.",
+   nota:"Fases 1 y 2 funcionando. Fase 3: pestaña Música que abra el jukebox y APK.",
+   links:[{t:"web",url:"https://otrava40-ui.github.io/el-resacon/"},{t:"repo",url:"https://github.com/otrava40-ui/el-resacon"},{t:"apk",url:""}]},
+  {id:"jukebox", nombre:"Jukebox El Resacón", emoji:"🎵", color:"#ffd54a", cat:"app", estado:"wip", fav:true,
+   desc:"Cola de música compartida para la peña: pedir canciones, volumen y admin. Funciona en la WiFi «El Resacon».",
+   nota:"Solo abre conectado a la WiFi El Resacon.",
+   links:[{t:"local",url:"http://10.77.77.1"},{t:"apk",url:""},{t:"zip",url:""}]},
+  {id:"misviajes", nombre:"Mis Viajes", emoji:"✈️", color:"#60a5fa", cat:"app", estado:"ok", fav:true,
+   desc:"Web de viajes para Lara (regalo de Navidad): mapa interactivo, álbumes, viajes compartidos y mil extras.",
+   nota:"",
+   links:[{t:"web",url:"https://otrava40-ui.github.io/mis-viajes/"},{t:"repo",url:"https://github.com/otrava40-ui/mis-viajes"}]},
+  {id:"cazachollos", nombre:"Cazachollos", emoji:"💸", color:"#4ade80", cat:"app", estado:"wip",
+   desc:"Vigila Wallapop y Vinted y avisa de chollos. Siguiente: comparador Amazon/AliExpress y búsqueda por foto.",
+   nota:"",
+   links:[{t:"web",url:""},{t:"repo",url:""}]},
+  {id:"fiesta", nombre:"Juegos de fiesta", emoji:"🎲", color:"#f472b6", cat:"app", estado:"wip",
+   desc:"Yo nunca, verdad o reto y muchos más, con modo beber/sin beber, niveles, salas multimóvil y admin.",
+   nota:"Está en la otra cuenta de GitHub.",
+   links:[{t:"web",url:""},{t:"repo",url:""}]},
+  {id:"honista", nombre:"Honinsta", emoji:"👻", color:"#22d3ee", cat:"app", estado:"wip",
+   desc:"Honinsta en navegador.",
+   nota:"Pendiente: app agente para el teclado, modo quiosco y túnel de Cloudflare.",
+   links:[{t:"local",url:"http://localhost:8000"},{t:"web",url:""}]},
+  {id:"minecraft", nombre:"Mod de Minecraft", emoji:"⛏️", color:"#a3e635", cat:"app", estado:"plan",
+   desc:"Ruinas por bioma, bosses, invocaciones y una dimensión nueva. Para jugar online.",
+   nota:"", links:[{t:"zip",url:""}]},
+
+  {id:"audio", nombre:"Sonido de la peña", emoji:"🔊", color:"#e879f9", cat:"hard", estado:"wip",
+   desc:"Equipo a medida con DSP BOMGE BMG-04F y ampli Blackstar ID:CORE Stereo 20.", nota:"", links:[]},
+
+  {id:"beerpong", nombre:"Mesa de beer pong LED", emoji:"🏓", color:"#ffd54a", cat:"idea", estado:"idea",
+   desc:"Detecta vasos, se ilumina y lleva marcador. Para la peña.", nota:"", links:[]},
+  {id:"ledcama", nombre:"LEDs bajo la cama", emoji:"🛏️", color:"#60a5fa", cat:"idea", estado:"idea",
+   desc:"Se encienden al levantarte.", nota:"", links:[]},
+  {id:"inalambrico", nombre:"Cargador escondido", emoji:"⚡", color:"#fde68a", cat:"idea", estado:"idea",
+   desc:"Cargador inalámbrico oculto en la mesa.", nota:"", links:[]},
+  {id:"duro", nombre:"Juego del duro", emoji:"🎉", color:"#f472b6", cat:"idea", estado:"idea",
+   desc:"Algo al estilo del duro, el de los 4 vasos. Hay que darle una vuelta.", nota:"", links:[]},
+  {id:"arduinoapp", nombre:"App de esquemas Arduino", emoji:"🤖", color:"#a3e635", cat:"idea", estado:"idea",
+   desc:"Dibujar circuitos y ver si funcionan.", nota:"", links:[]}
+];
+
+/* ---------- Almacenamiento ---------- */
+const KEY = "mis-proyectos-v2";
+let mem = null;
+function load(){
+  try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
+  return mem || JSON.parse(JSON.stringify(DEFAULTS));
+}
+function save(){
+  mem = projects;
+  try{ localStorage.setItem(KEY, JSON.stringify(projects)); }catch(e){}
+}
+let projects = load();
+let filtro = "todos", busq = "";
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okUrl = u => /^(https?:|mailto:|tel:)/i.test(u||"");
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),1800); }
+function short(u){ try{ const x=new URL(u); return (x.host + x.pathname).replace(/\/$/,""); }catch(e){ return u; } }
+
+/* ---------- Pintar lista ---------- */
+function renderChips(){
+  const opts = [["todos","Todos"],["fav","⭐ Favoritos"],...Object.entries(CATS).map(([k,v])=>[k,v.e+" "+v.n])];
+  $("#chips").innerHTML = opts.map(([k,n])=>`<button class="chip ${filtro===k?"on":""}" data-f="${k}">${n}</button>`).join("");
+}
+function cardHTML(p){
+  const e = ESTADOS[p.estado]||ESTADOS.idea;
+  const ls = (p.links||[]).filter(l=>okUrl(l.url)).map(l=>(TIPOS[l.t]||TIPOS.otro).e).slice(0,3).join("");
+  return `<button class="card" style="--c:${p.color}" data-id="${esc(p.id)}">
+    ${p.fav?'<span class="fav">⭐</span>':""}
+    <div class="ico">${esc(p.emoji)}</div>
+    <h3>${esc(p.nombre)}</h3>
+    <p>${esc(p.desc)}</p>
+    <div class="meta"><span class="st" style="--s:${e.c}"><i></i>${e.n}</span><span class="links">${ls}</span></div>
+  </button>`;
+}
+function render(){
+  renderChips();
+  const q = busq.trim().toLowerCase();
+  let items = projects.filter(p=>{
+    if(filtro==="fav" && !p.fav) return false;
+    if(CATS[filtro] && p.cat!==filtro) return false;
+    if(q && !(p.nombre+" "+p.desc+" "+(p.nota||"")).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const conLink = projects.filter(p=>(p.links||[]).some(l=>okUrl(l.url))).length;
+  $("#count").textContent = `${projects.length} proyectos · ${conLink} con enlace`;
+  if(!items.length){ $("#list").innerHTML = `<div class="empty">No hay nada por aquí.<br>Prueba otro filtro o crea uno nuevo.</div>`; return; }
+  let html = "";
+  if(filtro==="todos" && !q){
+    const favs = items.filter(p=>p.fav);
+    if(favs.length) html += `<section class="sec"><h2><span>⭐ Favoritos</span></h2><div class="grid">${favs.map(cardHTML).join("")}</div></section>`;
+    for(const [k,c] of Object.entries(CATS)){
+      const g = items.filter(p=>p.cat===k && !p.fav);
+      if(g.length) html += `<section class="sec"><h2><span>${c.e} ${c.n}</span><span>${g.length}</span></h2><div class="grid">${g.map(cardHTML).join("")}</div></section>`;
+    }
+  } else {
+    html = `<section class="sec"><div class="grid">${items.map(cardHTML).join("")}</div></section>`;
+  }
+  $("#list").innerHTML = html;
+}
+
+/* ---------- Hoja inferior ---------- */
+function openSheet(html){ $("#sheetBody").innerHTML = html; $("#ov").classList.add("show"); $("#sheet").classList.add("show"); $("#sheet").scrollTop=0; }
+function closeSheet(){ $("#ov").classList.remove("show"); $("#sheet").classList.remove("show"); }
+$("#ov").onclick = closeSheet;
+
+function showDetail(id){
+  const p = projects.find(x=>x.id===id); if(!p) return;
+  const e = ESTADOS[p.estado]||ESTADOS.idea;
+  const links = (p.links||[]);
+  let first = true;
+  const lh = links.map((l,i)=>{
+    const t = TIPOS[l.t]||TIPOS.otro, name = esc(l.label||t.n);
+    if(!okUrl(l.url)) return `<button class="lbtn nolink" data-editlink="${i}"><span class="li">${t.e}</span><span><b>${name}</b><small>Sin enlace todavía · toca para añadirlo</small></span></button>`;
+    const cls = first ? "lbtn main" : "lbtn"; first = false;
+    return `<a class="${cls}" style="--c:${p.color}" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="li">${t.e}</span><span><b>${name}</b><small>${esc(short(l.url))}</small></span></a>`;
+  }).join("");
+  openSheet(`
+    <div class="dhead" style="--c:${p.color}"><div class="ico">${esc(p.emoji)}</div>
+      <div><h2>${esc(p.nombre)}</h2><div class="st" style="--s:${e.c};margin-top:6px"><i></i>${e.n} · ${CATS[p.cat]?.n||""}</div></div></div>
+    <div class="desc">${esc(p.desc)}</div>
+    ${p.nota?`<div class="note">📝 ${esc(p.nota)}</div>`:""}
+    ${lh || `<div class="note">Sin enlaces. Edita el proyecto para añadir la web, la APK o la descarga.</div>`}
+    <div class="row">
+      <button class="btn" id="favT">${p.fav?"★ Quitar fav.":"☆ Favorito"}</button>
+      <button class="btn pri" id="editP">✏️ Editar</button>
+    </div>`);
+  $("#favT").onclick = ()=>{ p.fav=!p.fav; save(); render(); showDetail(id); };
+  $("#editP").onclick = ()=> showForm(p);
+  document.querySelectorAll("[data-editlink]").forEach(b=> b.onclick = ()=> showForm(p));
+}
+
+/* ---------- Formulario ---------- */
+function showForm(p){
+  const isNew = !p;
+  const d = p ? JSON.parse(JSON.stringify(p)) : {id:"p"+Date.now(), nombre:"", emoji:"💡", color:COLORES[0], cat:"app", estado:"wip", desc:"", nota:"", fav:false, links:[{t:"web",url:""}]};
+  const opt = (obj,v)=>Object.entries(obj).map(([k,o])=>`<option value="${k}" ${k===v?"selected":""}>${o.e?o.e+" ":""}${o.n}</option>`).join("");
+  function linksHTML(){
+    return d.links.map((l,i)=>`<div class="lrow">
+      <div class="two"><select class="f" data-lt="${i}">${opt(TIPOS,l.t)}</select><input class="f" data-ll="${i}" placeholder="Nombre (opcional)" value="${esc(l.label||"")}"></div>
+      <input class="f" data-lu="${i}" placeholder="https://…" inputmode="url" value="${esc(l.url)}">
+      <button class="x" data-lx="${i}">Quitar enlace</button></div>`).join("");
+  }
+  openSheet(`
+    <h2 style="font-size:22px">${isNew?"Nuevo proyecto":"Editar proyecto"}</h2>
+    <label>Nombre</label><input class="f" id="fN" value="${esc(d.nombre)}" placeholder="Ej.: El Resacón">
+    <label>Icono</label><div class="emojis" id="fE">${EMOJIS.map(x=>`<button data-e="${x}" class="${x===d.emoji?"sel":""}">${x}</button>`).join("")}</div>
+    <input class="f" id="fEc" style="margin-top:8px" maxlength="4" placeholder="…o pega otro emoji" value="${EMOJIS.includes(d.emoji)?"":esc(d.emoji)}">
+    <label>Color</label><div class="colors" id="fC">${COLORES.map(c=>`<button data-c="${c}" style="background:${c}" class="${c===d.color?"sel":""}"></button>`).join("")}</div>
+    <div class="two"><div><label>Sección</label><select class="f" id="fCat">${opt(CATS,d.cat)}</select></div>
+    <div><label>Estado</label><select class="f" id="fS">${opt(ESTADOS,d.estado)}</select></div></div>
+    <label>Descripción</label><textarea class="f" id="fD">${esc(d.desc)}</textarea>
+    <label>Nota personal</label><textarea class="f" id="fNo" placeholder="Pendientes, contraseñas NO, recordatorios…">${esc(d.nota)}</textarea>
+    <label>Enlaces (web, APK, descargas…)</label><div id="fL">${linksHTML()}</div>
+    <button class="btn" id="addL" style="width:100%;margin-bottom:16px">＋ Añadir enlace</button>
+    <div class="row">${isNew?"":`<button class="btn dan" id="delP">🗑️ Borrar</button>`}<button class="btn" id="canP">Cancelar</button><button class="btn pri" id="savP">Guardar</button></div>`);
+
+  const syncLinks = ()=>{ document.querySelectorAll("[data-lt]").forEach(s=>d.links[s.dataset.lt].t=s.value);
+    document.querySelectorAll("[data-ll]").forEach(s=>d.links[s.dataset.ll].label=s.value.trim());
+    document.querySelectorAll("[data-lu]").forEach(s=>d.links[s.dataset.lu].url=s.value.trim()); };
+  const bindLinks = ()=>{ document.querySelectorAll("[data-lx]").forEach(b=>b.onclick=()=>{ syncLinks(); d.links.splice(+b.dataset.lx,1); $("#fL").innerHTML=linksHTML(); bindLinks(); }); };
+  bindLinks();
+  $("#addL").onclick = ()=>{ syncLinks(); d.links.push({t:"web",url:""}); $("#fL").innerHTML=linksHTML(); bindLinks(); };
+  $("#fE").onclick = e=>{ const b=e.target.closest("[data-e]"); if(!b) return; d.emoji=b.dataset.e; $("#fEc").value=""; document.querySelectorAll("#fE button").forEach(x=>x.classList.toggle("sel",x===b)); };
+  $("#fC").onclick = e=>{ const b=e.target.closest("[data-c]"); if(!b) return; d.color=b.dataset.c; document.querySelectorAll("#fC button").forEach(x=>x.classList.toggle("sel",x===b)); };
+  $("#canP").onclick = ()=> isNew ? closeSheet() : showDetail(d.id);
+  if(!isNew) $("#delP").onclick = ()=>{
+    const b=$("#delP"); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="¿Seguro? Toca otra vez"; return; }
+    projects = projects.filter(x=>x.id!==d.id); save(); render(); closeSheet(); toast("Proyecto borrado");
+  };
+  $("#savP").onclick = ()=>{
+    syncLinks();
+    d.nombre = $("#fN").value.trim(); if(!d.nombre){ $("#fN").focus(); toast("Ponle un nombre"); return; }
+    const ce = $("#fEc").value.trim(); if(ce) d.emoji = ce;
+    d.cat=$("#fCat").value; d.estado=$("#fS").value; d.desc=$("#fD").value.trim(); d.nota=$("#fNo").value.trim();
+    d.links = d.links.map(l=>{ if(l.url && !/^[a-z]+:/i.test(l.url)) l.url="https://"+l.url; return l; });
+    const i = projects.findIndex(x=>x.id===d.id);
+    if(i>=0) projects[i]=d; else projects.unshift(d);
+    save(); render(); showDetail(d.id); toast("Guardado ✅");
+  };
+}
+
+/* ---------- Menú ---------- */
+function showMenu(){
+  openSheet(`<h2 style="font-size:22px;margin-bottom:14px">Ajustes</h2><div class="menu">
+    <div class="lbtn" id="mInst"><span class="li">📲</span><span><b>Instalar en el móvil</b><small>Ponerla en la pantalla de inicio como una app</small></span></div>
+    <div class="lbtn" id="mExp"><span class="li">💾</span><span><b>Copia de seguridad</b><small>Descarga un .json con todos tus proyectos</small></span></div>
+    <div class="lbtn" id="mImp"><span class="li">📥</span><span><b>Restaurar copia</b><small>Carga un .json (sirve para pasar los datos a otro móvil)</small></span></div>
+    <div class="lbtn" id="mRes"><span class="li">♻️</span><span><b>Volver a la lista original</b><small>Borra tus cambios y recarga los proyectos de fábrica</small></span></div>
+  </div>`);
+  $("#mInst").onclick = showGuide;
+  $("#mExp").onclick = ()=>{
+    const blob = new Blob([JSON.stringify({app:"mis-proyectos",v:1,fecha:new Date().toISOString(),projects},null,2)],{type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mis-proyectos-copia.json"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast("Copia descargada");
+  };
+  $("#mImp").onclick = ()=> $("#importFile").click();
+  $("#mRes").onclick = ()=>{
+    const b=$("#mRes"); if(!b.dataset.sure){ b.dataset.sure=1; b.querySelector("small").textContent="Toca otra vez para confirmar (perderás tus cambios)"; return; }
+    projects = JSON.parse(JSON.stringify(DEFAULTS)); save(); render(); closeSheet(); toast("Lista restaurada");
+  };
+}
+$("#importFile").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(t=>{
+    const j = JSON.parse(t); const arr = Array.isArray(j) ? j : j.projects;
+    if(!Array.isArray(arr)) throw 0;
+    projects = arr; save(); render(); closeSheet(); toast(`${arr.length} proyectos cargados`);
+  }).catch(()=>toast("Ese archivo no vale")); e.target.value="";
+};
+function showGuide(){
+  openSheet(`<div class="guide"><h2 style="font-size:22px">Instalar como app</h2>
+    <h3>🤖 Android (Chrome)</h3><ol><li>Abre la web en Chrome.</li><li>Menú ⋮ → <b>Instalar aplicación</b> (o «Añadir a pantalla de inicio»).</li><li>Listo: te sale el icono como una app más.</li></ol>
+    <h3>🍎 iPhone (Safari)</h3><ol><li>Abre la web en Safari.</li><li>Botón compartir ⬆️ → <b>Añadir a pantalla de inicio</b>.</li></ol>
+    <div class="note" style="margin-top:14px">Tus cambios se guardan en cada móvil. Para pasarlos a otro, usa «Copia de seguridad» y «Restaurar copia».</div>
+    <button class="btn" style="width:100%" id="gBack">Volver</button></div>`);
+  $("#gBack").onclick = showMenu;
+}
+
+/* ---------- Eventos ---------- */
+$("#chips").onclick = e=>{ const b=e.target.closest("[data-f]"); if(!b) return; filtro=b.dataset.f; render(); };
+$("#list").onclick = e=>{ const c=e.target.closest(".card"); if(c) showDetail(c.dataset.id); };
+$("#q").oninput = e=>{ busq=e.target.value; render(); };
+$("#addBtn").onclick = ()=> showForm(null);
+$("#menuBtn").onclick = showMenu;
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeSheet(); });
+
+render();
+
+/* ---------- PWA ---------- */
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
