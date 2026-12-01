@@ -1,6 +1,6 @@
 // Mis Proyectos - funciona sin conexión
-const CACHE = "mis-proyectos-v3";
-const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
+const CACHE = "mis-proyectos-v5";
+const FILES = ["./", "index.html", "config.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Proyectos">
 <link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,6 +60,7 @@ main{padding:0 18px}
 .st i{width:8px;height:8px;border-radius:50%;background:var(--s)}
 .links{display:flex;gap:4px;font-size:13px}
 .fav{position:absolute;top:12px;right:12px;font-size:15px}
+.admin-only{display:none}body.admin .admin-only{display:flex}body:not(.admin) .fab{display:none}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
 
 /* FAB */
@@ -125,7 +128,7 @@ textarea.f{min-height:80px;resize:vertical}
 
 <main id="list"></main>
 
-<button class="fab" id="addBtn">＋ Nuevo</button>
+<button class="fab admin-only" id="addBtn">＋ Nuevo</button>
 
 <div class="ov" id="ov"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
@@ -204,16 +207,66 @@ const DEFAULTS = [
    desc:"Dibujar circuitos y ver si funcionan.", nota:"", links:[]}
 ];
 
-/* ---------- Almacenamiento ---------- */
-const KEY = "mis-proyectos-v2";
+/* ---------- Almacenamiento (nube + copia local) ---------- */
+const KEY = "mis-proyectos-v3";       // copia local de lo que hay en la nube
+const KEY_VIEJA = "mis-proyectos-v2"; // lo que editaste antes en este móvil
+const CFG = window.CONFIG || {};
+const NUBE_OK = !!(window.supabase && CFG.SUPABASE_URL && /^https:/.test(CFG.SUPABASE_URL) && CFG.SUPABASE_KEY && !/PEGA_AQUI/.test(CFG.SUPABASE_KEY));
+const sb = NUBE_OK ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {auth:{persistSession:true,autoRefreshToken:true}}) : null;
+let esAdmin = false, idsNube = new Set(), estadoNube = NUBE_OK ? "⏳ cargando…" : "⚠️ sin nube configurada";
 let mem = null;
 function load(){
-  try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
+  try{ const s = localStorage.getItem(KEY) || localStorage.getItem(KEY_VIEJA); if(s) return JSON.parse(s); }catch(e){}
   return mem || JSON.parse(JSON.stringify(DEFAULTS));
 }
+function guardarLocal(){ mem = projects; try{ localStorage.setItem(KEY, JSON.stringify(projects)); }catch(e){} }
 function save(){
-  mem = projects;
-  try{ localStorage.setItem(KEY, JSON.stringify(projects)); }catch(e){}
+  guardarLocal();
+  if(esAdmin) subirNube();
+}
+async function cargarNube(){
+  if(!sb) return;
+  const { data, error } = await sb.from("mis_proyectos").select("id,data,orden").order("orden");
+  if(error){ estadoNube = "📴 sin conexión"; render(); return; }
+  idsNube = new Set(data.map(r=>r.id));
+  if(data.length){ projects = data.map(r=>({...r.data, id:r.id})); guardarLocal(); }
+  estadoNube = data.length ? "☁️ al día" : "☁️ nube vacía";
+  render();
+  if(!data.length && esAdmin) primeraSubida();
+}
+let subiendo = null;
+async function subirNube(){
+  if(!sb || !esAdmin) return;
+  if(subiendo){ subiendo.otra = true; return; }
+  subiendo = {otra:false};
+  estadoNube = "⏳ guardando…"; render();
+  try{
+    const filas = projects.map((p,i)=>({id:p.id, data:p, orden:i, updated_at:new Date().toISOString()}));
+    const { error } = await sb.from("mis_proyectos").upsert(filas);
+    if(error) throw error;
+    const borrar = [...idsNube].filter(id=>!projects.some(p=>p.id===id));
+    if(borrar.length){ const r = await sb.from("mis_proyectos").delete().in("id", borrar); if(r.error) throw r.error; }
+    idsNube = new Set(projects.map(p=>p.id));
+    estadoNube = "☁️ al día";
+  }catch(e){ estadoNube = "⚠️ no se guardó en la nube"; toast("No se pudo guardar en la nube"); }
+  const otra = subiendo.otra; subiendo = null; render();
+  if(otra) subirNube();
+}
+function datosViejosDeEsteMovil(){
+  try{ const s = localStorage.getItem(KEY_VIEJA); if(s){ const a = JSON.parse(s); if(Array.isArray(a) && a.length) return a; } }catch(e){}
+  return null;
+}
+function primeraSubida(){
+  const viejos = datosViejosDeEsteMovil();
+  if(viejos) projects = viejos;
+  subirNube(); toast("Lista subida a la nube ☁️");
+}
+async function comprobarAdmin(){
+  if(!sb) return;
+  const { data } = await sb.auth.getSession();
+  const email = data?.session?.user?.email || "";
+  esAdmin = !!email && email.toLowerCase() === String(CFG.ADMIN_EMAIL||"").toLowerCase();
+  document.body.classList.toggle("admin", esAdmin);
 }
 let projects = load();
 let filtro = "todos", busq = "";
@@ -251,7 +304,7 @@ function render(){
     return true;
   });
   const conLink = projects.filter(p=>(p.links||[]).some(l=>okUrl(l.url))).length;
-  $("#count").textContent = `${projects.length} proyectos · ${conLink} con enlace`;
+  $("#count").textContent = `${projects.length} proyectos · ${conLink} con enlace · ${estadoNube}${esAdmin?" · 👑 admin":""}`;
   if(!items.length){ $("#list").innerHTML = `<div class="empty">No hay nada por aquí.<br>Prueba otro filtro o crea uno nuevo.</div>`; return; }
   let html = "";
   if(filtro==="todos" && !q){
@@ -271,6 +324,9 @@ function render(){
 function openSheet(html){ $("#sheetBody").innerHTML = html; $("#ov").classList.add("show"); $("#sheet").classList.add("show"); $("#sheet").scrollTop=0; }
 function closeSheet(){ $("#ov").classList.remove("show"); $("#sheet").classList.remove("show"); }
 $("#ov").onclick = closeSheet;
+window.appBack = ()=>{ if($("#sheet").classList.contains("show")){ closeSheet(); return true; } return false; };
+const EN_APP = !!window.AndroidApp;
+const APK_URL = "https://github.com/otrava40-ui/mis-proyectos/releases/latest/download/MisProyectos.apk";
 
 function showDetail(id){
   const p = projects.find(x=>x.id===id); if(!p) return;
@@ -279,7 +335,7 @@ function showDetail(id){
   let first = true;
   const lh = links.map((l,i)=>{
     const t = TIPOS[l.t]||TIPOS.otro, name = esc(l.label||t.n);
-    if(!okUrl(l.url)) return `<button class="lbtn nolink" data-editlink="${i}"><span class="li">${t.e}</span><span><b>${name}</b><small>Sin enlace todavía · toca para añadirlo</small></span></button>`;
+    if(!okUrl(l.url)) return `<button class="lbtn nolink" data-editlink="${i}"><span class="li">${t.e}</span><span><b>${name}</b><small>${esAdmin?'Sin enlace todavía · toca para añadirlo':'Sin enlace todavía'}</small></span></button>`;
     const cls = first ? "lbtn main" : "lbtn"; first = false;
     return `<a class="${cls}" style="--c:${p.color}" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="li">${t.e}</span><span><b>${name}</b><small>${esc(short(l.url))}</small></span></a>`;
   }).join("");
@@ -289,13 +345,13 @@ function showDetail(id){
     <div class="desc">${esc(p.desc)}</div>
     ${p.nota?`<div class="note">📝 ${esc(p.nota)}</div>`:""}
     ${lh || `<div class="note">Sin enlaces. Edita el proyecto para añadir la web, la APK o la descarga.</div>`}
-    <div class="row">
+    <div class="row admin-only">
       <button class="btn" id="favT">${p.fav?"★ Quitar fav.":"☆ Favorito"}</button>
       <button class="btn pri" id="editP">✏️ Editar</button>
     </div>`);
   $("#favT").onclick = ()=>{ p.fav=!p.fav; save(); render(); showDetail(id); };
   $("#editP").onclick = ()=> showForm(p);
-  document.querySelectorAll("[data-editlink]").forEach(b=> b.onclick = ()=> showForm(p));
+  document.querySelectorAll("[data-editlink]").forEach(b=> b.onclick = ()=> { if(esAdmin) showForm(p); });
 }
 
 /* ---------- Formulario ---------- */
@@ -351,14 +407,27 @@ function showForm(p){
 /* ---------- Menú ---------- */
 function showMenu(){
   openSheet(`<h2 style="font-size:22px;margin-bottom:14px">Ajustes</h2><div class="menu">
-    <div class="lbtn" id="mInst"><span class="li">📲</span><span><b>Instalar en el móvil</b><small>Ponerla en la pantalla de inicio como una app</small></span></div>
+    ${EN_APP?"":`<a class="lbtn" href="${APK_URL}"><span class="li">🤖</span><span><b>Descargar app para Android</b><small>APK a pantalla completa (recomendado)</small></span></a>
+    <div class="lbtn" id="mInst"><span class="li">📲</span><span><b>Instalar en el móvil</b><small>Ponerla en la pantalla de inicio como una app</small></span></div>`}
+    ${!sb?`<div class="note">La nube no está configurada: rellena config.js.</div>`:esAdmin?
+      `<div class="lbtn" id="mOut"><span class="li">👑</span><span><b>Eres el administrador</b><small>${esc(CFG.ADMIN_EMAIL)} · toca para cerrar sesión</small></span></div>
+       ${datosViejosDeEsteMovil()?`<div class="lbtn" id="mUp"><span class="li">⬆️</span><span><b>Subir lo de este móvil a la nube</b><small>Sustituye la lista de la nube por la que editaste aquí antes</small></span></div>`:""}`
+     :`<div class="lbtn" id="mIn"><span class="li">🔐</span><span><b>Entrar como administrador</b><small>Solo para editar la lista</small></span></div>`}
     <div class="lbtn" id="mExp"><span class="li">💾</span><span><b>Copia de seguridad</b><small>Descarga un .json con todos tus proyectos</small></span></div>
-    <div class="lbtn" id="mImp"><span class="li">📥</span><span><b>Restaurar copia</b><small>Carga un .json (sirve para pasar los datos a otro móvil)</small></span></div>
-    <div class="lbtn" id="mRes"><span class="li">♻️</span><span><b>Volver a la lista original</b><small>Borra tus cambios y recarga los proyectos de fábrica</small></span></div>
+    <div class="lbtn admin-only" id="mImp"><span class="li">📥</span><span><b>Restaurar copia</b><small>Carga un .json (sirve para pasar los datos a otro móvil)</small></span></div>
+    <div class="lbtn admin-only" id="mRes"><span class="li">♻️</span><span><b>Volver a la lista original</b><small>Borra tus cambios y recarga los proyectos de fábrica</small></span></div>
   </div>`);
-  $("#mInst").onclick = showGuide;
+  if($("#mInst")) $("#mInst").onclick = showGuide;
+  if($("#mIn")) $("#mIn").onclick = showLogin;
+  if($("#mOut")) $("#mOut").onclick = async ()=>{ await sb.auth.signOut(); esAdmin=false; document.body.classList.remove("admin"); render(); closeSheet(); toast("Sesión cerrada"); };
+  if($("#mUp")) $("#mUp").onclick = ()=>{
+    const b=$("#mUp"); if(!b.dataset.sure){ b.dataset.sure=1; b.querySelector("small").textContent="Toca otra vez para confirmar"; return; }
+    projects = datosViejosDeEsteMovil(); save(); render(); closeSheet(); toast("Subido a la nube ☁️");
+  };
   $("#mExp").onclick = ()=>{
-    const blob = new Blob([JSON.stringify({app:"mis-proyectos",v:1,fecha:new Date().toISOString(),projects},null,2)],{type:"application/json"});
+    const txt = JSON.stringify({app:"mis-proyectos",v:1,fecha:new Date().toISOString(),projects},null,2);
+    if(EN_APP){ try{ window.AndroidApp.guardarArchivo("mis-proyectos-copia.json", txt); return; }catch(e){} }
+    const blob = new Blob([txt],{type:"application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mis-proyectos-copia.json"; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast("Copia descargada");
   };
@@ -376,11 +445,27 @@ $("#importFile").onchange = e=>{
     projects = arr; save(); render(); closeSheet(); toast(`${arr.length} proyectos cargados`);
   }).catch(()=>toast("Ese archivo no vale")); e.target.value="";
 };
+function showLogin(){
+  openSheet(`<h2 style="font-size:22px">Entrar como administrador</h2>
+    <label>Correo</label><input class="f" id="lE" type="email" autocomplete="username" value="${esc(CFG.ADMIN_EMAIL||"")}">
+    <label>Contraseña</label><input class="f" id="lP" type="password" autocomplete="current-password">
+    <div class="note" style="margin-top:12px">Es la misma cuenta de administrador que usas en la app con la que comparte Supabase.</div>
+    <div class="row"><button class="btn" id="lC">Cancelar</button><button class="btn pri" id="lG">Entrar</button></div>`);
+  $("#lC").onclick = showMenu;
+  $("#lG").onclick = async ()=>{
+    const b=$("#lG"); b.textContent="Entrando…"; b.disabled=true;
+    const { error } = await sb.auth.signInWithPassword({ email:$("#lE").value.trim(), password:$("#lP").value });
+    if(error){ b.textContent="Entrar"; b.disabled=false; toast("Correo o contraseña incorrectos"); return; }
+    await comprobarAdmin();
+    if(!esAdmin){ await sb.auth.signOut(); b.textContent="Entrar"; b.disabled=false; toast("Esa cuenta no es la de administrador"); return; }
+    closeSheet(); toast("Hola, jefe 👑"); await cargarNube();
+  };
+}
 function showGuide(){
   openSheet(`<div class="guide"><h2 style="font-size:22px">Instalar como app</h2>
-    <h3>🤖 Android (Chrome)</h3><ol><li>Abre la web en Chrome.</li><li>Menú ⋮ → <b>Instalar aplicación</b> (o «Añadir a pantalla de inicio»).</li><li>Listo: te sale el icono como una app más.</li></ol>
+    <h3>🤖 Android</h3><p style="color:#d6d0e4">Lo mejor es la app: <a style="color:var(--acc)" href="${APK_URL}">descargar APK</a>. Si prefieres la web en Chrome:</p><ol><li>Abre la web en Chrome.</li><li>Menú ⋮ → <b>Instalar aplicación</b> (o «Añadir a pantalla de inicio»).</li><li>Listo: te sale el icono como una app más.</li></ol>
     <h3>🍎 iPhone (Safari)</h3><ol><li>Abre la web en Safari.</li><li>Botón compartir ⬆️ → <b>Añadir a pantalla de inicio</b>.</li></ol>
-    <div class="note" style="margin-top:14px">Tus cambios se guardan en cada móvil. Para pasarlos a otro, usa «Copia de seguridad» y «Restaurar copia».</div>
+    <div class="note" style="margin-top:14px">La lista está en la nube: todos veis la misma y se actualiza sola al abrir la app.</div>
     <button class="btn" style="width:100%" id="gBack">Volver</button></div>`);
   $("#gBack").onclick = showMenu;
 }
@@ -394,6 +479,8 @@ $("#menuBtn").onclick = showMenu;
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeSheet(); });
 
 render();
+comprobarAdmin().then(cargarNube);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && !subiendo) cargarNube(); });
 
 /* ---------- PWA ---------- */
 if("serviceWorker" in navigator && location.protocol==="https:"){
