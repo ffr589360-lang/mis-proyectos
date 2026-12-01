@@ -455,7 +455,16 @@ function showLogin(){
   $("#lG").onclick = async ()=>{
     const b=$("#lG"); b.textContent="Entrando…"; b.disabled=true;
     const { error } = await sb.auth.signInWithPassword({ email:$("#lE").value.trim(), password:$("#lP").value });
-    if(error){ b.textContent="Entrar"; b.disabled=false; toast("Correo o contraseña incorrectos"); return; }
+    if(error){ b.textContent="Entrar"; b.disabled=false;
+      const m = String(error.message||"");
+      const txt = /confirm/i.test(m) ? "Tu usuario no está confirmado en Supabase"
+        : /invalid login|credentials/i.test(m) ? "Correo o contraseña incorrectos"
+        : /fetch|network/i.test(m) ? "No conecta con Supabase: revisa la URL de config.js"
+        : /api key|apikey|jwt/i.test(m) ? "La clave de config.js no es correcta"
+        : "Error: " + m;
+      const n=document.createElement("div"); n.className="note"; n.style.marginTop="12px"; n.textContent="⚠️ "+txt+(txt.startsWith("Error")?"":" ("+m+")");
+      const prev=document.getElementById("lErr"); if(prev) prev.remove(); n.id="lErr"; b.parentNode.after(n);
+      return; }
     await comprobarAdmin();
     if(!esAdmin){ await sb.auth.signOut(); b.textContent="Entrar"; b.disabled=false; toast("Esa cuenta no es la de administrador"); return; }
     closeSheet(); toast("Hola, jefe 👑"); await cargarNube();
