@@ -211,6 +211,16 @@ const DEFAULTS = [
 const KEY = "mis-proyectos-v3";       // copia local de lo que hay en la nube
 const KEY_VIEJA = "mis-proyectos-v2"; // lo que editaste antes en este móvil
 const CFG = window.CONFIG || {};
+// Arregla la URL si se pegó con algo de más (/rest/v1, barra final, enlace del panel…)
+(function(){
+  let u = String(CFG.SUPABASE_URL||"").trim();
+  const panel = u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if(panel) u = "https://" + panel[1] + ".supabase.co";
+  if(u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  try{ const x = new URL(u); if(/supabase\.(co|in)$/i.test(x.hostname)) u = "https://" + x.hostname; }catch(e){}
+  CFG.SUPABASE_URL = u;
+  CFG.SUPABASE_KEY = String(CFG.SUPABASE_KEY||"").trim();
+})();
 const NUBE_OK = !!(window.supabase && CFG.SUPABASE_URL && /^https:/.test(CFG.SUPABASE_URL) && CFG.SUPABASE_KEY && !/PEGA_AQUI/.test(CFG.SUPABASE_KEY));
 const sb = NUBE_OK ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {auth:{persistSession:true,autoRefreshToken:true}}) : null;
 let esAdmin = false, idsNube = new Set(), estadoNube = NUBE_OK ? "⏳ cargando…" : "⚠️ sin nube configurada";
