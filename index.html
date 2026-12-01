@@ -237,7 +237,7 @@ function save(){
 async function cargarNube(){
   if(!sb) return;
   const { data, error } = await sb.from("mis_proyectos").select("id,data,orden").order("orden");
-  if(error){ estadoNube = "📴 sin conexión"; render(); return; }
+  if(error){ estadoNube = /does not exist|relation|schema cache/i.test(error.message||"") ? "⚠️ falta crear la tabla" : "📴 sin conexión"; render(); return; }
   idsNube = new Set(data.map(r=>r.id));
   if(data.length){ projects = data.map(r=>({...r.data, id:r.id})); guardarLocal(); }
   estadoNube = data.length ? "☁️ al día" : "☁️ nube vacía";
@@ -258,7 +258,7 @@ async function subirNube(){
     if(borrar.length){ const r = await sb.from("mis_proyectos").delete().in("id", borrar); if(r.error) throw r.error; }
     idsNube = new Set(projects.map(p=>p.id));
     estadoNube = "☁️ al día";
-  }catch(e){ estadoNube = "⚠️ no se guardó en la nube"; toast("No se pudo guardar en la nube"); }
+  }catch(e){ estadoNube = "⚠️ no se guardó en la nube"; toast("No se guardó: " + (e && e.message ? e.message : "error")); }
   const otra = subiendo.otra; subiendo = null; render();
   if(otra) subirNube();
 }
@@ -269,7 +269,7 @@ function datosViejosDeEsteMovil(){
 function primeraSubida(){
   const viejos = datosViejosDeEsteMovil();
   if(viejos) projects = viejos;
-  subirNube(); toast("Lista subida a la nube ☁️");
+  subirNube().then(()=>{ if(estadoNube.startsWith("☁️")){ try{localStorage.removeItem(KEY_VIEJA)}catch(e){} toast("Lista subida a la nube ☁️"); } });
 }
 async function comprobarAdmin(){
   if(!sb) return;
@@ -421,7 +421,7 @@ function showMenu(){
     <div class="lbtn" id="mInst"><span class="li">📲</span><span><b>Instalar en el móvil</b><small>Ponerla en la pantalla de inicio como una app</small></span></div>`}
     ${!sb?`<div class="note">La nube no está configurada: rellena config.js.</div>`:esAdmin?
       `<div class="lbtn" id="mOut"><span class="li">👑</span><span><b>Eres el administrador</b><small>${esc(CFG.ADMIN_EMAIL)} · toca para cerrar sesión</small></span></div>
-       ${datosViejosDeEsteMovil()?`<div class="lbtn" id="mUp"><span class="li">⬆️</span><span><b>Subir lo de este móvil a la nube</b><small>Sustituye la lista de la nube por la que editaste aquí antes</small></span></div>`:""}`
+       <div class="lbtn" id="mUp"><span class="li">⬆️</span><span><b>Subir la lista de este móvil a la nube</b><small>${datosViejosDeEsteMovil()?"Sube lo que editaste en este móvil":"Sube la lista que ves ahora"} y la verán todos</small></span></div>`
      :`<div class="lbtn" id="mIn"><span class="li">🔐</span><span><b>Entrar como administrador</b><small>Solo para editar la lista</small></span></div>`}
     <div class="lbtn" id="mExp"><span class="li">💾</span><span><b>Copia de seguridad</b><small>Descarga un .json con todos tus proyectos</small></span></div>
     <div class="lbtn admin-only" id="mImp"><span class="li">📥</span><span><b>Restaurar copia</b><small>Carga un .json (sirve para pasar los datos a otro móvil)</small></span></div>
@@ -432,7 +432,7 @@ function showMenu(){
   if($("#mOut")) $("#mOut").onclick = async ()=>{ await sb.auth.signOut(); esAdmin=false; document.body.classList.remove("admin"); render(); closeSheet(); toast("Sesión cerrada"); };
   if($("#mUp")) $("#mUp").onclick = ()=>{
     const b=$("#mUp"); if(!b.dataset.sure){ b.dataset.sure=1; b.querySelector("small").textContent="Toca otra vez para confirmar"; return; }
-    projects = datosViejosDeEsteMovil(); save(); render(); closeSheet(); toast("Subido a la nube ☁️");
+    projects = datosViejosDeEsteMovil() || projects; closeSheet(); subirNube().then(()=>{ if(estadoNube.startsWith("☁️")){ try{localStorage.removeItem(KEY_VIEJA)}catch(e){} toast("Subido a la nube ☁️"); } });
   };
   $("#mExp").onclick = ()=>{
     const txt = JSON.stringify({app:"mis-proyectos",v:1,fecha:new Date().toISOString(),projects},null,2);
